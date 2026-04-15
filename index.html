@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HelpAge Canada · Donations Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#f5f7fa;color:#1a1a2e;font-size:14px}
+
+.header{background:#1a3a5c;color:#fff;padding:0 32px}
+.header-top{display:flex;align-items:center;justify-content:space-between;padding:18px 0 0}
+.header-logo{display:flex;align-items:center;gap:10px}
+.header-logo-dot{width:10px;height:10px;border-radius:50%;background:#f0a500}
+.header-title{font-size:18px;font-weight:600;letter-spacing:-0.01em}
+.header-subtitle{font-size:12px;color:rgba(255,255,255,0.55);margin-top:2px}
+.header-link a{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;text-decoration:none;font-size:12px;font-weight:500;padding:6px 14px;border-radius:20px;transition:background 0.15s}
+.header-link a:hover{background:rgba(255,255,255,0.2)}
+.tab-bar{display:flex;align-items:center;gap:4px;padding:14px 0 0;border-top:1px solid rgba(255,255,255,0.1);margin-top:14px}
+.tab{font-size:12px;font-weight:500;color:rgba(255,255,255,0.5);padding:6px 14px;border-radius:6px 6px 0 0;cursor:pointer;transition:all 0.15s;border-bottom:2px solid transparent}
+.tab.active{color:#fff;border-bottom:2px solid #f0a500;background:rgba(255,255,255,0.06)}
+.tab:hover:not(.active){color:rgba(255,255,255,0.8)}
+
+main{max-width:1280px;margin:0 auto;padding:28px 32px 60px}
+
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.metric{background:#fff;border:1px solid #e5e8ef;border-radius:10px;padding:16px 18px}
+.metric-label{font-size:11px;font-weight:500;color:#6b7280;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px}
+.metric-value{font-size:22px;font-weight:600;color:#1a3a5c;line-height:1}
+.metric-sub{font-size:11px;color:#9ca3af;margin-top:6px}
+.metric-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:500;padding:2px 8px;border-radius:12px;margin-top:6px}
+.badge-green{background:#dcfce7;color:#166534}
+.badge-blue{background:#dbeafe;color:#1e40af}
+.m1{border-top:3px solid #1a3a5c}
+.m2{border-top:3px solid #0d9488}
+.m3{border-top:3px solid #f0a500}
+.m4{border-top:3px solid #7c3aed}
+.m5{border-top:3px solid #e11d48}
+
+.section-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.section-label{font-size:13px;font-weight:600;color:#1a3a5c}
+.section-sub{font-size:11px;color:#9ca3af;margin-top:2px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{font-size:11px;font-weight:500;padding:4px 12px;border-radius:20px;cursor:pointer;border:1px solid #e5e8ef;background:#fff;color:#6b7280;transition:all 0.15s}
+.pill.active,.pill:hover{background:#1a3a5c;color:#fff;border-color:#1a3a5c}
+
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.card{background:#fff;border:1px solid #e5e8ef;border-radius:10px;padding:20px}
+.card-title{font-size:13px;font-weight:600;color:#1a3a5c;margin-bottom:3px}
+.card-sub{font-size:11px;color:#9ca3af;margin-bottom:14px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#6b7280}
+.legend-swatch{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+.table-card{background:#fff;border:1px solid #e5e8ef;border-radius:10px;overflow:hidden;margin-bottom:20px}
+.table-top{padding:16px 20px 12px;border-bottom:1px solid #f0f2f7}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead th{background:#1a3a5c;color:#fff;font-weight:500;font-size:11px;letter-spacing:0.04em;padding:9px 16px;text-align:right}
+thead th:first-child{text-align:left;width:260px}
+tbody tr{border-bottom:1px solid #f0f2f7}
+tbody tr:last-child{border-bottom:none}
+tbody tr.cat-row td{background:#eef2f8;font-weight:600;font-size:12.5px;color:#1a3a5c;padding:9px 16px}
+tbody tr.cat-row td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+tbody tr.sub-row td{padding:7px 16px 7px 30px;color:#374151}
+tbody tr.sub-row td:not(:first-child){text-align:right;color:#6b7280;font-variant-numeric:tabular-nums}
+tbody tr.total-row td{background:#1a3a5c;color:#fff;font-weight:600;font-size:12.5px;padding:10px 16px}
+tbody tr.total-row td:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.dash-cell{color:#d1d5db;font-size:11px}
+
+footer{text-align:center;font-size:11px;color:#9ca3af;padding:16px 0;border-top:1px solid #e5e8ef;max-width:1280px;margin:0 auto}
+
+@media(max-width:800px){
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .charts-grid{grid-template-columns:1fr}
+  main{padding:20px 16px 40px}
+  .header{padding:0 16px}
+  .header-top{flex-wrap:wrap;gap:10px}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="header-logo">
+      <div class="header-logo-dot"></div>
+      <div>
+        <div class="header-title">HelpAge Canada — Donations Dashboard</div>
+        <div class="header-subtitle">Fiscal years 2022–2026 · All figures CAD</div>
+      </div>
+    </div>
+    <div class="header-link">
+      <!-- ▼ PASTE YOUR GOOGLE SHEET URL IN THE href BELOW ▼ -->
+      <a href="https://docs.google.com/spreadsheets/d/1eHxXj70l9Pv2nK5byhxH5_bt4qefyI-9/edit?gid=1577552912#gid=1577552912" target="_blank" rel="noopener">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Open Google Sheet
+      </a>
+      <!-- ▲ ──────────────────────────────────────────── ▲ -->
+    </div>
+  </div>
+  <div class="tab-bar">
+    <div class="tab active">Overview</div>
+    <div class="tab">By Category</div>
+    <div class="tab">Year-on-Year</div>
+    <div class="tab">Detail Table</div>
+  </div>
+</div>
+
+<main>
+
+  <div class="metrics">
+    <div class="metric m1">
+      <div class="metric-label">2024 Total</div>
+      <div class="metric-value" id="kpi-2024">—</div>
+      <div class="metric-sub">All donor categories</div>
+    </div>
+    <div class="metric m2">
+      <div class="metric-label">2025 Total</div>
+      <div class="metric-value" id="kpi-2025">—</div>
+      <div class="metric-badge badge-green" id="kpi-yoy">—</div>
+    </div>
+    <div class="metric m3">
+      <div class="metric-label">2-Year Combined</div>
+      <div class="metric-value" id="kpi-combined">—</div>
+      <div class="metric-sub">2024 + 2025</div>
+    </div>
+    <div class="metric m4">
+      <div class="metric-label">Largest Category</div>
+      <div class="metric-value" style="font-size:15px;padding-top:5px">Individual</div>
+      <div class="metric-badge badge-blue">92% of total</div>
+    </div>
+    <div class="metric m5">
+      <div class="metric-label">Top Sub-type 2025</div>
+      <div class="metric-value" style="font-size:15px;padding-top:5px">Bequests</div>
+      <div class="metric-sub">Individual · $762,516</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <div class="section-row">
+      <div>
+        <div class="card-title">Annual giving by donor category</div>
+        <div class="card-sub">All years · stacked · — = data pending</div>
+      </div>
+      <div class="pills" id="filter-pills">
+        <div class="pill active" data-filter="all">All</div>
+        <div class="pill" data-filter="Individual">Individual</div>
+        <div class="pill" data-filter="Company">Company</div>
+        <div class="pill" data-filter="Registered Charity">Reg. Charity</div>
+        <div class="pill" data-filter="Foundation">Foundation</div>
+        <div class="pill" data-filter="Other Organization">Other Org</div>
+        <div class="pill" data-filter="Church / Religious Group">Church</div>
+      </div>
+    </div>
+    <div class="legend" id="legend-stacked"></div>
+    <div style="position:relative;height:280px">
+      <canvas id="stackedChart" role="img" aria-label="Stacked bar chart of donations by category 2022 to 2026"></canvas>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="card">
+      <div class="card-title">Year-over-year total giving</div>
+      <div class="card-sub">Overall trend · 2022–2026</div>
+      <div style="position:relative;height:220px">
+        <canvas id="lineChart" role="img" aria-label="Line chart of total donations per year"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">2025 breakdown by category</div>
+      <div class="card-sub">Share of total</div>
+      <div class="legend" id="legend-donut"></div>
+      <div style="position:relative;height:190px">
+        <canvas id="donutChart" role="img" aria-label="Donut chart of 2025 donations by category"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-top">
+      <div class="section-label">Full breakdown · all categories &amp; sub-types</div>
+      <div class="section-sub" style="font-size:11px;color:#9ca3af;margin-top:2px">Values in CAD · — = data not yet entered</div>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:left">Donor category / type</th>
+            <th>2022</th><th>2023</th><th>2024</th><th>2025</th><th>2026</th><th>Total</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<footer>HelpAge Canada · Donations 2022–2026 · Update the <code>DATA</code> object in this file to refresh all charts</footer>
+
+<script>
+const DATA = {
+  years:[2022,2023,2024,2025,2026],
+  categories:[
+    {label:'Church / Religious Group',color:'#5b8dd9',rows:[
+      {label:'Grandparent Sponsorship',values:[null,null,866,816,null]},
+      {label:'Donations',values:[null,null,50,50,null]},
+    ]},
+    {label:'Company',color:'#0d9488',rows:[
+      {label:'GrandConnect',values:[null,null,null,300,null]},
+      {label:'Grandparent Sponsorship',values:[null,null,2350,1464,null]},
+      {label:'Donations',values:[null,null,14323,18015,null]},
+    ]},
+    {label:'Foundation',color:'#f0a500',rows:[
+      {label:'Bequests',values:[null,null,null,1196,null]},
+      {label:'Donations',values:[null,null,1464,2144,null]},
+    ]},
+    {label:'Individual',color:'#7c3aed',rows:[
+      {label:'Bequests',values:[null,null,440917,762516,null]},
+      {label:'GrandConnect',values:[null,null,210,26406,null]},
+      {label:'Grandparent Sponsorship',values:[null,null,200103,163006,null]},
+      {label:'Donations',values:[null,null,106340,98684,null]},
+      {label:'Gifts',values:[null,null,100,null,null]},
+    ]},
+    {label:'Other Organization',color:'#e11d48',rows:[
+      {label:'Bequests',values:[null,null,12681,null,null]},
+      {label:'Donations',values:[null,null,194,null,null]},
+    ]},
+    {label:'Registered Charity',color:'#2563eb',rows:[
+      {label:'Grandparent Sponsorship',values:[null,null,2000,2000,null]},
+      {label:'Donations',values:[null,null,55451,32765,null]},
+    ]},
+  ]
+};
+
+const fmt=v=>v==null||v===0?'—':'$'+v.toLocaleString('en-CA');
+const fmtK=v=>{if(!v)return'—';if(v>=1e6)return'$'+(v/1e6).toFixed(2)+'M';if(v>=1e3)return'$'+Math.round(v/1e3)+'K';return'$'+v};
+const catTotals=cat=>DATA.years.map((_,i)=>cat.rows.reduce((s,r)=>s+(r.values[i]??0),0));
+const grandTotals=()=>DATA.years.map((_,i)=>DATA.categories.reduce((s,c)=>s+c.rows.reduce((ss,r)=>ss+(r.values[i]??0),0),0));
+
+const gt=grandTotals();
+document.getElementById('kpi-2024').textContent=fmtK(gt[2]);
+document.getElementById('kpi-2025').textContent=fmtK(gt[3]);
+document.getElementById('kpi-combined').textContent=fmtK(gt[2]+gt[3]);
+if(gt[2]>0){const p=((gt[3]-gt[2])/gt[2]*100).toFixed(1);document.getElementById('kpi-yoy').textContent=(p>0?'▲ +':'▼ ')+p+'% YoY'}
+
+let stackChart;
+function buildStacked(filter){
+  const ds=DATA.categories.filter(c=>filter==='all'||c.label===filter).map(c=>({label:c.label,data:catTotals(c),backgroundColor:c.color,borderRadius:3,borderSkipped:false}));
+  if(stackChart)stackChart.destroy();
+  stackChart=new Chart(document.getElementById('stackedChart'),{type:'bar',data:{labels:DATA.years.map(String),datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+fmt(ctx.raw)}}},scales:{x:{stacked:true,grid:{display:false},ticks:{font:{family:'Inter',size:11}}},y:{stacked:true,grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{family:'Inter',size:11},callback:v=>'$'+(v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':v)}}}}});
+}
+
+const ls=document.getElementById('legend-stacked');
+DATA.categories.forEach(c=>{ls.innerHTML+=`<span class="legend-item"><span class="legend-swatch" style="background:${c.color}"></span>${c.label}</span>`});
+
+document.getElementById('filter-pills').addEventListener('click',e=>{
+  const pill=e.target.closest('.pill');if(!pill)return;
+  document.querySelectorAll('#filter-pills .pill').forEach(p=>p.classList.remove('active'));
+  pill.classList.add('active');buildStacked(pill.dataset.filter);
+});
+buildStacked('all');
+
+new Chart(document.getElementById('lineChart'),{type:'line',data:{labels:DATA.years.map(String),datasets:[{label:'Total',data:gt,borderColor:'#1a3a5c',backgroundColor:'rgba(26,58,92,0.07)',pointBackgroundColor:'#1a3a5c',pointRadius:5,pointHoverRadius:7,fill:true,tension:0.35}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' Total: '+fmt(ctx.raw)}}},scales:{x:{grid:{display:false},ticks:{font:{family:'Inter',size:11}}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{family:'Inter',size:11},callback:v=>'$'+(v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(0)+'K':v)}}}}});
+
+const d25=DATA.categories.map(c=>catTotals(c)[3]);
+const ld=document.getElementById('legend-donut');
+DATA.categories.forEach((c,i)=>{const pct=gt[3]>0?(d25[i]/gt[3]*100).toFixed(1):'0.0';ld.innerHTML+=`<span class="legend-item"><span class="legend-swatch" style="background:${c.color}"></span>${c.label.split(' ')[0]} ${pct}%</span>`});
+new Chart(document.getElementById('donutChart'),{type:'doughnut',data:{labels:DATA.categories.map(c=>c.label),datasets:[{data:d25,backgroundColor:DATA.categories.map(c=>c.color),borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.label+': '+fmt(ctx.raw)}}}}});
+
+const tbody=document.getElementById('tableBody');
+DATA.categories.forEach(cat=>{
+  const totals=catTotals(cat);const rowTotal=totals.reduce((s,v)=>s+v,0);
+  const tr=document.createElement('tr');tr.className='cat-row';
+  tr.innerHTML=`<td>${cat.label}</td>`+totals.map(v=>`<td>${v>0?fmt(v):'<span class="dash-cell">—</span>'}</td>`).join('')+`<td>${fmt(rowTotal)}</td>`;
+  tbody.appendChild(tr);
+  cat.rows.forEach(row=>{
+    const st=row.values.reduce((s,v)=>s+(v??0),0);
+    const tr2=document.createElement('tr');tr2.className='sub-row';
+    tr2.innerHTML=`<td>${row.label}</td>`+row.values.map(v=>`<td>${v!=null?fmt(v):'<span class="dash-cell">—</span>'}</td>`).join('')+`<td>${fmt(st)}</td>`;
+    tbody.appendChild(tr2);
+  });
+});
+const gtr=document.createElement('tr');gtr.className='total-row';
+gtr.innerHTML=`<td>Grand Total</td>`+gt.map(v=>`<td>${v>0?fmt(v):'—'}</td>`).join('')+`<td>${fmt(gt.reduce((s,v)=>s+v,0))}</td>`;
+tbody.appendChild(gtr);
+</script>
+</body>
+</html>
